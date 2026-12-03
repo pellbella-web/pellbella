@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Pellbellafranqueses – Seguimiento v67</title>
+<title>Pellbellafranqueses – Seguimiento v68</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2a2118">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -156,6 +156,22 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);
 .seg-info{font-size:20px;color:var(--dark);}
 .btn-del-seg{font-size:19px;color:var(--error);background:none;border:none;cursor:pointer;padding:4px 8px;}
 
+
+/* Clasificar */
+.h-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0 90px;}
+.h-cell{position:relative;border:3px solid transparent;border-radius:8px;overflow:hidden;background:var(--warm);cursor:pointer;aspect-ratio:3/4;}
+.h-cell img{width:100%;height:100%;object-fit:cover;display:block;}
+.h-cell .h-date{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;text-align:center;padding:2px;}
+.h-cell .h-badge{position:absolute;top:4px;left:4px;background:var(--gold);color:var(--dark);font-size:17px;font-weight:700;padding:2px 7px;border-radius:6px;}
+.h-cell.sel{border-color:#2a7de1;}
+.h-cell.asg{border-color:var(--gold);}
+.h-cell.used{opacity:.25;pointer-events:none;}
+.h-bar{position:fixed;left:0;right:0;bottom:0;background:var(--dark);padding:10px;display:none;gap:8px;flex-wrap:wrap;justify-content:center;z-index:500;}
+.h-bar button{flex:1 1 90px;padding:12px 6px;font-size:19px;border-radius:8px;border:none;background:var(--gold);color:var(--dark);font-family:'DM Sans',sans-serif;cursor:pointer;}
+.h-bar button.sec{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);}
+.h-res{border:1px solid var(--border);border-radius:8px;margin-top:6px;}
+.h-res div{padding:10px 12px;font-size:19px;border-bottom:1px solid var(--border);cursor:pointer;}
+
 /* Success */
 .success-screen{display:none;text-align:center;padding:32px 16px;}
 .success-screen.visible{display:block;}
@@ -189,6 +205,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);
         <div class="mode-icon">✨</div>
         <div class="mode-label">Nueva clienta</div>
         <div class="mode-desc">Registrar y fotos iniciales</div>
+      </button>
+      <button class="mode-card" onclick="selectMode('clasificar')">
+        <div class="mode-icon">🗂️</div>
+        <div class="mode-label">Clasificar fotos</div>
+        <div class="mode-desc">Ordenar muchas fotos de la galería por clienta</div>
       </button>
       <button class="mode-card" onclick="selectMode('importar')">
         <div class="mode-icon">📥</div>
@@ -408,6 +429,47 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);
   </div>
 </div>
 
+  <!-- FLUJO H: CLASIFICAR FOTOS EN BLOQUE -->
+  <div id="flujoH" style="display:none;">
+    <div class="card visible">
+      <div class="card-header"><h3>Clasificar fotos</h3><p>Elige fotos de la galería y asígnalas a una clienta y a un ángulo</p></div>
+      <div class="card-body">
+        <div id="hClienteBox">
+          <div class="form-group"><label>1. Clienta (nombre o teléfono)</label>
+            <input type="text" id="hBuscar" placeholder="Buscar..." oninput="hBuscarCliente(this.value)" autocomplete="off">
+            <div id="hResultados" class="h-res" style="display:none;"></div>
+          </div>
+          <button class="btn-secondary" onclick="hToggleNueva()">➕ Clienta nueva</button>
+          <div id="hNueva" style="display:none;margin-top:10px;">
+            <div class="form-group"><label>Nombre cliente *</label><input type="text" id="hNombre" autocomplete="off"></div>
+            <div class="form-group"><label>Teléfono</label><input type="tel" id="hTelefono"></div>
+          </div>
+        </div>
+        <div id="hClienteSel" class="info-box" style="display:none;"></div>
+        <div class="form-group" style="margin-top:12px;"><label>Tipo de sesión</label>
+          <select id="hTipo"><option value="auto">Automático (la primera es Primera visita)</option><option value="inicial">Primera visita (ANTES)</option><option value="seguimiento">Seguimiento</option></select>
+        </div>
+        <div class="form-group"><label>2. Fotos de la galería</label>
+          <button class="btn-primary" style="margin-top:0;" onclick="document.getElementById('hFiles').click()">🖼️ Elegir fotos (varias)</button>
+          <input type="file" id="hFiles" accept="image/*" multiple style="display:none;" onchange="hCargarFotos(this)">
+        </div>
+        <div id="hInfo" style="font-size:19px;color:var(--mid);"></div>
+        <div id="statusH" class="status-msg"></div>
+        <div id="hGrid" class="h-grid"></div>
+        <button class="btn-secondary" onclick="hSalir()">← Volver al menú</button>
+      </div>
+    </div>
+    <div class="h-bar" id="hBar">
+      <button onclick="hAsignar(0)">Frente</button>
+      <button onclick="hAsignar(1)">Izquierda</button>
+      <button onclick="hAsignar(2)">Espalda</button>
+      <button onclick="hAsignar(3)">Derecha</button>
+      <button class="sec" onclick="hVerGrande()">🔍 Ver</button>
+      <button class="sec" onclick="hQuitar()">✕ Quitar</button>
+      <button id="hBtnGuardar" onclick="hGuardar()" style="flex-basis:100%;background:#4caf50;color:#fff;">💾 Guardar sesión (0 fotos)</button>
+    </div>
+  </div>
+
   <!-- FLUJO G: IMPORTAR FOTOS EXISTENTES -->
   <div id="flujoG" style="display:none;">
     <div class="steps">
@@ -600,8 +662,8 @@ function dbGetFotosSesion(sesionId){
 // ═══════════════════════════════
 function selectMode(mode){
   document.getElementById('menuPrincipal').style.display='none';
-  ['A','B','C','E'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
-  const map={nueva:'A',seguimiento:'B',comparativa:'C',archivos:'E',importar:'G'};
+  ['A','B','C','E','F','G','H'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
+  const map={nueva:'A',seguimiento:'B',comparativa:'C',archivos:'E',importar:'G',clasificar:'H'};
   document.getElementById('flujo'+map[mode]).style.display='block';
   if(mode==='archivos')loadArchivos();
   if(mode==='seguimiento')resetFlujoB();
@@ -611,7 +673,7 @@ function selectMode(mode){
 function backToMenu(){
   stopAllCameras();closeCameraModal();
   document.getElementById('menuPrincipal').style.display='block';
-  ['A','B','C','E'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
+  ['A','B','C','E','F','G','H'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
   document.getElementById('successScreen').classList.remove('visible');
   selectedClientId=null;selectedClientData=null;
 }
@@ -984,6 +1046,164 @@ async function freeMemoryB(){
   return new Promise(r=>setTimeout(r,200));
 }
 
+
+// ═══════════════════════════════
+// FLUJO H: CLASIFICAR FOTOS EN BLOQUE
+// ═══════════════════════════════
+let H_files=[],H_assign=[-1,-1,-1,-1],H_clienta=null,H_sel=-1,H_busy=false;
+const hKey=f=>f.name+'|'+f.size+'|'+f.lastModified;
+function hUsedMap(){try{return JSON.parse(localStorage.getItem('pbH_used')||'{}');}catch(e){return {};}}
+function hMarkUsed(keys){try{const u=hUsedMap();keys.forEach(k=>u[k]=1);localStorage.setItem('pbH_used',JSON.stringify(u));}catch(e){}}
+function hFmt(t){const d=new Date(t);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function hSalir(){H_files.forEach(f=>{});H_files=[];H_assign=[-1,-1,-1,-1];H_sel=-1;document.getElementById('hBar').style.display='none';document.getElementById('hGrid').innerHTML='';backToMenu();}
+function hToggleNueva(){const n=document.getElementById('hNueva');n.style.display=n.style.display==='none'?'block':'none';if(n.style.display==='block'){H_clienta=null;hMostrarCliente();}}
+async function hBuscarCliente(q){
+  const box=document.getElementById('hResultados');
+  q=q.trim().toLowerCase();
+  if(!q){box.style.display='none';return;}
+  const cl=(await dbGetAll('clientas')).filter(c=>(c.nombre||'').toLowerCase().includes(q)||(c.telefono||'').includes(q));
+  box.innerHTML=cl.length?cl.map(c=>`<div onclick="hElegirCliente(${c.id})"><b>${c.nombre}</b> · ${c.telefono||''}</div>`).join(''):'<div style="color:var(--mid)">Sin resultados</div>';
+  box.style.display='block';
+}
+async function hElegirCliente(id){
+  H_clienta=await dbGet('clientas',id);
+  document.getElementById('hResultados').style.display='none';
+  document.getElementById('hBuscar').value='';
+  document.getElementById('hNueva').style.display='none';
+  hMostrarCliente();
+}
+function hMostrarCliente(){
+  const b=document.getElementById('hClienteSel');
+  if(H_clienta){b.style.display='block';b.innerHTML=`👤 Clienta: <strong>${H_clienta.nombre}</strong> ${H_clienta.telefono||''}`;}
+  else b.style.display='none';
+}
+async function hMiniatura(file){
+  try{
+    const bmp=await createImageBitmap(file,{resizeWidth:200,resizeQuality:'low'});
+    const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close&&bmp.close();
+    return c.toDataURL('image/jpeg',0.6);
+  }catch(e){
+    return await new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=200/im.width,c=document.createElement('canvas');c.width=200;c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.6));};im.onerror=()=>{URL.revokeObjectURL(u);res('');};im.src=u;});
+  }
+}
+async function hComprimir(file,max=800){
+  let bmp;
+  try{bmp=await createImageBitmap(file);}
+  catch(e){bmp=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);};im.onerror=rej;im.src=u;});}
+  const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight,sc=Math.min(max/w,max/h,1);
+  const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  bmp.close&&bmp.close();
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',0.75));
+}
+async function hCargarFotos(input){
+  const files=[...input.files].sort((a,b)=>a.lastModified-b.lastModified);
+  input.value='';
+  if(!files.length)return;
+  const used=hUsedMap();
+  H_files=files.map(f=>({file:f,key:hKey(f),thumb:'',used:!!used[hKey(f)]}));
+  H_assign=[-1,-1,-1,-1];H_sel=-1;
+  hPintar();
+  document.getElementById('hBar').style.display='flex';
+  hActualizarBoton();
+  // miniaturas poco a poco para no colgar la tablet
+  for(let i=0;i<H_files.length;i++){
+    if(H_files[i].file!==files[i])break;
+    H_files[i].thumb=await hMiniatura(files[i]);
+    const im=document.querySelector('#hc'+i+' img');if(im)im.src=H_files[i].thumb;
+    if(i%5===4)await new Promise(r=>setTimeout(r,0));
+  }
+}
+function hPintar(){
+  const nUsed=H_files.filter(f=>f.used).length;
+  document.getElementById('hInfo').textContent=`${H_files.length} fotos (${nUsed} ya clasificadas). Toca una foto y luego su ángulo.`;
+  document.getElementById('hGrid').innerHTML=H_files.map((f,i)=>`<div class="h-cell" id="hc${i}" onclick="hTocar(${i})"><img src="${f.thumb}" alt=""><div class="h-date">${hFmt(f.file.lastModified)}</div></div>`).join('');
+  H_files.forEach((f,i)=>hEstilo(i));
+}
+function hEstilo(i){
+  const el=document.getElementById('hc'+i);if(!el)return;
+  const a=H_assign.indexOf(i);
+  el.className='h-cell'+(H_files[i].used?' used':'')+(a>=0?' asg':'')+(H_sel===i?' sel':'');
+  let b=el.querySelector('.h-badge');
+  if(a>=0){if(!b){b=document.createElement('div');b.className='h-badge';el.appendChild(b);}b.textContent=ANGLE_NAMES[a];}
+  else if(b)b.remove();
+}
+function hTocar(i){const prev=H_sel;H_sel=i;if(prev>=0)hEstilo(prev);hEstilo(i);}
+function hAsignar(a){
+  if(H_sel<0){showStatus('statusH','Primero toca una foto.',true);return;}
+  const old=H_assign.indexOf(H_sel);if(old>=0)H_assign[old]=-1;
+  const prevOwner=H_assign[a];
+  H_assign[a]=H_sel;
+  if(prevOwner>=0)hEstilo(prevOwner);
+  if(old>=0)hEstilo(old);
+  hEstilo(H_sel);
+  hActualizarBoton();
+  // pasar a la siguiente foto libre
+  const nxt=H_files.findIndex((f,j)=>j>H_sel&&!f.used&&H_assign.indexOf(j)<0);
+  if(nxt>=0){const p=H_sel;H_sel=nxt;hEstilo(p);hEstilo(nxt);document.getElementById('hc'+nxt).scrollIntoView({block:'nearest'});}
+}
+function hQuitar(){
+  if(H_sel<0)return;const a=H_assign.indexOf(H_sel);if(a>=0){H_assign[a]=-1;hEstilo(H_sel);hActualizarBoton();}
+}
+function hActualizarBoton(){
+  const n=H_assign.filter(x=>x>=0).length;
+  document.getElementById('hBtnGuardar').textContent=`💾 Guardar sesión (${n} foto${n!==1?'s':''})`;
+}
+function hVerGrande(){
+  if(H_sel<0)return;
+  const url=URL.createObjectURL(H_files[H_sel].file);
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:1000;display:flex;align-items:center;justify-content:center;padding:10px;';
+  ov.innerHTML=`<img src="${url}" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+  ov.onclick=()=>{URL.revokeObjectURL(url);ov.remove();};
+  document.body.appendChild(ov);
+}
+async function hGuardar(){
+  if(H_busy)return;
+  const n=H_assign.filter(x=>x>=0).length;
+  if(!n){showStatus('statusH','Asigna al menos una foto a un ángulo.',true);return;}
+  let nombre=null;
+  if(!H_clienta){
+    nombre=document.getElementById('hNombre').value.trim();
+    if(!nombre){showStatus('statusH','Elige una clienta (o crea una nueva).',true);window.scrollTo(0,0);return;}
+  }
+  if(n<4&&!confirm(`Solo hay ${n} foto${n!==1?'s':''} asignada${n!==1?'s':''}. ¿Guardar así?`))return;
+  H_busy=true;
+  const btn=document.getElementById('hBtnGuardar');btn.disabled=true;btn.textContent='⏳ Guardando...';
+  try{
+    let c=H_clienta;
+    if(!c){
+      const tel=document.getElementById('hTelefono').value.trim();
+      const id=await dbPut('clientas',{nombre,telefono:tel,tratamiento:'',zona:'',fechaAlta:Date.now()});
+      c=await dbGet('clientas',id);H_clienta=c;
+      document.getElementById('hNueva').style.display='none';hMostrarCliente();
+    }
+    const ses=await dbGetByIndex('sesiones','clientaId',c.id);
+    let tipo=document.getElementById('hTipo').value;
+    if(tipo==='auto')tipo=ses.some(x=>x.tipo==='inicial')?'seguimiento':'inicial';
+    const fechas=H_assign.filter(x=>x>=0).map(i=>H_files[i].file.lastModified);
+    const fecha=Math.min(...fechas);
+    const sesionId=await dbPut('sesiones',{clientaId:c.id,fecha,tipo,sesionKey:`clasif_${fecha}`,operador:'Importada'});
+    const keys=[];
+    for(let a=0;a<4;a++){
+      const i=H_assign[a];if(i<0)continue;
+      const blob=await hComprimir(H_files[i].file);
+      await dbSaveFoto(sesionId,a,blob);
+      keys.push(H_files[i].key);
+      await new Promise(r=>setTimeout(r,30));
+    }
+    hMarkUsed(keys);
+    H_assign.forEach(i=>{if(i>=0)H_files[i].used=true;});
+    const asignados=[...H_assign];H_assign=[-1,-1,-1,-1];
+    asignados.forEach(i=>{if(i>=0)hEstilo(i);});
+    hActualizarBoton();hPintarInfoSolo();
+    showStatus('statusH',`✅ Guardada ${tipo==='inicial'?'Primera visita':'Seguimiento'} de ${c.nombre} (${n} fotos). Sigue con la siguiente.`,false);
+    window.scrollTo(0,0);
+  }catch(e){showStatus('statusH','Error al guardar: '+e.message,true);}
+  H_busy=false;btn.disabled=false;hActualizarBoton();
+}
+function hPintarInfoSolo(){const nUsed=H_files.filter(f=>f.used).length;document.getElementById('hInfo').textContent=`${H_files.length} fotos (${nUsed} ya clasificadas). Toca una foto y luego su ángulo.`;}
+
 // ═══════════════════════════════
 // FLUJO G: IMPORTAR FOTOS EXISTENTES
 // ═══════════════════════════════
@@ -1273,6 +1493,8 @@ async function saveComparativa(){
 // ═══════════════════════════════
 // ARCHIVOS
 // ═══════════════════════════════
+function dbCountFotos(sesionId){return new Promise((res)=>{try{const r=db.transaction('fotos','readonly').objectStore('fotos').index('sesionId').count(sesionId);r.onsuccess=()=>res(r.result);r.onerror=()=>res(0);}catch(e){res(0);}});}
+function dbDeleteFotosSesion(sesionId){return new Promise((res)=>{try{const tx=db.transaction('fotos','readwrite');const st=tx.objectStore('fotos');const r=st.index('sesionId').getAllKeys(sesionId);r.onsuccess=()=>{r.result.forEach(k=>st.delete(k));};tx.oncomplete=()=>res();tx.onerror=()=>res();}catch(e){res();}});}
 async function loadArchivos(){
   const lista=document.getElementById('archivosLista');
   lista.innerHTML='<p style="color:var(--mid);font-size:20px;padding:8px;">Cargando...</p>';
@@ -1281,13 +1503,13 @@ async function loadArchivos(){
     const clientas=await dbGetAll('clientas');
     for(const c of clientas){
       const sesiones=await dbGetByIndex('sesiones','clientaId',c.id);
+      for(const s of sesiones)s._nfotos=await dbCountFotos(s.id);
       const comparativas=await dbGetByIndex('comparativas','clientaId',c.id);
-      // Cargar URLs de comparativas desde IndexedDB
       const compsConImg=comparativas.map(comp=>({
         ...comp,
         url:comp.comparativa instanceof Blob?URL.createObjectURL(comp.comparativa):(typeof comp.comparativa==='string'?comp.comparativa:null)
       }));
-      _archivosData.push({clienta:c,sesiones:sesiones.filter(s=>s.tipo==='seguimiento'),comps:compsConImg});
+      _archivosData.push({clienta:c,sesiones,comps:compsConImg});
     }
     filtrarArchivos();
   }catch(e){lista.innerHTML='<p style="color:var(--error);font-size:20px;">Error: '+e.message+'</p>';}
@@ -1299,19 +1521,39 @@ function filtrarArchivos(){
   const lista=document.getElementById('archivosLista');
   if(!datos.length){lista.innerHTML='<p style="color:var(--mid);font-size:20px;text-align:center;padding:16px;">Sin datos guardados.</p>';return;}
   const fecha=d=>new Date(d.fecha).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});
-  lista.innerHTML=datos.map(({clienta:c,sesiones,comps})=>`
+  lista.innerHTML=datos.map(({clienta:c,sesiones,comps})=>{
+    const ord=[...sesiones].sort((a,b)=>a.fecha-b.fecha);
+    let nSeg=0;
+    const filas=ord.map(s=>{
+      const etq=s.tipo==='inicial'?'Primera visita (antes)':`Seguimiento ${++nSeg}`;
+      const ok=s._nfotos>0;
+      return `<div class="seg-row"><div class="seg-info" onclick="verSesion(${s.id},'${(c.nombre||'').replace(/'/g,"\\'")}','${etq}')" style="cursor:pointer;flex:1;">📷 ${etq} · ${fecha(s)} · <span style="color:${ok?'inherit':'var(--error)'};">${s._nfotos}/4 fotos</span> <span style="color:var(--gold);">Ver ›</span></div><button class="btn-del-seg" onclick="confirmarEliminar('sesion',${s.id},'${(c.nombre||'').replace(/'/g,"\\'")}')">🗑</button></div>`;
+    }).join('');
+    return `
     <div class="archivo-card">
       <div class="archivo-header">
         <div>
           <div class="archivo-nombre">${c.nombre}</div>
-          <div class="archivo-meta">📞 ${c.telefono||'—'} · ${comps.length} comparativa${comps.length!==1?'s':''} · ${sesiones.length} seguimiento${sesiones.length!==1?'s':''}</div>
+          <div class="archivo-meta">📞 ${c.telefono||'—'} · ${comps.length} comparativa${comps.length!==1?'s':''} · ${sesiones.length} sesion${sesiones.length!==1?'es':''}</div>
         </div>
-        <button class="btn-eliminar-clienta" onclick="confirmarEliminar('clienta',${c.id},'${c.nombre}')">🗑 Eliminar</button>
+        <button class="btn-eliminar-clienta" onclick="confirmarEliminar('clienta',${c.id},'${(c.nombre||'').replace(/'/g,"\\'")}')">🗑 Eliminar</button>
       </div>
       ${comps.length?`<div class="seccion-label">Comparativas</div><div class="comp-grid">${comps.map(comp=>comp.url?`<div class="comp-thumb"><img src="${comp.url}" onclick="verComparativa('${comp.url}','${c.nombre}','${fecha(comp)}')" onerror="this.parentElement.style.display='none'"><div class="comp-thumb-info">${fecha(comp)}<br>${ANGLE_NAMES[comp.angulo]||''}</div><button class="btn-del-small" onclick="confirmarEliminar('comparativa',${comp.id},'${c.nombre}')">🗑 Eliminar</button></div>`:`<div class="comp-thumb"><div style="width:120px;height:70px;background:var(--warm);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;border:1.5px solid var(--border);"><span style="font-size:20px;">⚠️</span><span style="font-size:9px;color:var(--mid);">No disponible</span></div><div class="comp-thumb-info">${fecha(comp)}<br><span style="color:var(--error);font-size:9px;">Imagen perdida</span></div><button class="btn-del-small" onclick="confirmarEliminar('comparativa',${comp.id},'${c.nombre}')">🗑 Eliminar</button></div>`).join('')}</div>`:''}
-      ${sesiones.length?`<div class="seccion-label">Seguimientos</div>${sesiones.sort((a,b)=>a.fecha-b.fecha).map((s,i)=>`<div class="seg-row"><div class="seg-info">Seguimiento ${i+1} · ${fecha(s)}</div><button class="btn-del-seg" onclick="confirmarEliminar('sesion',${s.id},'${c.nombre}')">🗑</button></div>`).join('')}`:''}
+      ${filas?`<div class="seccion-label">Sesiones de fotos</div>${filas}`:''}
+    </div>`;
+  }).join('');
+}
+
+async function verSesion(id,nombre,etq){
+  const fotos=await dbGetFotosSesion(id);
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:1000;overflow:auto;padding:14px;';
+  ov.innerHTML=`<div style="color:var(--gold-light);font-family:Cormorant Garamond,serif;font-size:22px;text-align:center;margin-bottom:10px;">${nombre} · ${etq}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:700px;margin:0 auto;">
+    ${[0,1,2,3].map(i=>`<div style="text-align:center;color:#fff;font-size:19px;">${ANGLE_NAMES[i]}<br>${fotos[i]?`<img src="${fotos[i]}" style="width:100%;border-radius:8px;">`:'<div style="height:140px;display:flex;align-items:center;justify-content:center;border:1.5px dashed rgba(255,255,255,.3);border-radius:8px;color:#e57373;">sin foto</div>'}</div>`).join('')}
     </div>
-  `).join('');
+    <div style="text-align:center;margin-top:14px;"><button onclick="this.closest('[style*=fixed]').remove()" style="padding:12px 28px;background:var(--gold);border:none;border-radius:8px;font-size:20px;color:var(--dark);">✕ Cerrar</button></div>`;
+  document.body.appendChild(ov);
 }
 
 function verComparativa(src,nombre,fecha){
@@ -1346,11 +1588,11 @@ async function confirmarEliminar(tipo,id,nombre){
   try{
     if(tipo==='clienta'){
       const ses=await dbGetByIndex('sesiones','clientaId',id);
-      for(const s of ses)await dbDelete('sesiones',s.id);
+      for(const s of ses){await dbDeleteFotosSesion(s.id);await dbDelete('sesiones',s.id);}
       const comps=await dbGetByIndex('comparativas','clientaId',id);
       for(const c of comps)await dbDelete('comparativas',c.id);
       await dbDelete('clientas',id);
-    }else if(tipo==='sesion'){await dbDelete('sesiones',id);}
+    }else if(tipo==='sesion'){await dbDeleteFotosSesion(id);await dbDelete('sesiones',id);}
     else if(tipo==='comparativa'){await dbDelete('comparativas',id);}
     await loadArchivos();
   }catch(e){alert('Error: '+e.message);}
@@ -1402,7 +1644,7 @@ function showStatus(id,msg,isError){const el=document.getElementById(id);if(!el)
 function stopAllCameras(){stopCameraA();stopCameraB();}
 function showSuccess(title,msg){
   stopAllCameras();closeCameraModal();
-  ['A','B','C','E'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
+  ['A','B','C','E','F','G','H'].forEach(f=>{const el=document.getElementById('flujo'+f);if(el)el.style.display='none';});
   document.getElementById('menuPrincipal').style.display='none';
   const sc=document.getElementById('successScreen');sc.classList.add('visible');
   document.getElementById('successTitle').textContent=title;
@@ -1447,16 +1689,14 @@ function getOAuthToken(){return new Promise(async(resolve,reject)=>{if(driveToke
 
 async function findOrCreateFolder(token,name,parentId){const q=encodeURIComponent(`name='${name}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`);const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`,{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(d.files&&d.files.length>0)return d.files[0].id;const c=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parentId]})});return(await c.json()).id;}
 
-// Busca la carpeta de la clienta SOLO por teléfono (evita duplicados por tildes/mayúsculas); si no existe, crea una nueva nombrada Nombre_Telefono para que sea legible en Drive. Misma convención que consentimientos_pellbella.
-async function findOrCreateClientFolder(token,nombre,telefono,parentId){const nom=(nombre||'').trim();const tel=(telefono||'').trim();if(tel){const q=encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false and name contains '${tel.replace(/'/g,"\\'")}'`);const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`,{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(d.files&&d.files.length>0)return d.files[0].id;}const folderName=nom+(tel?'_'+tel:'');const c=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({name:folderName,mimeType:'application/vnd.google-apps.folder',parents:[parentId]})});return(await c.json()).id;}
-
 async function uploadFile(token,blob,name,folderId,mime){const meta=JSON.stringify({name,parents:[folderId],mimeType:mime});const form=new FormData();form.append('metadata',new Blob([meta],{type:'application/json'}));form.append('file',blob);const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+token},body:form});if(!r.ok)throw new Error('Drive '+r.status);return await r.json();}
 
 // Backup automático en background — no bloquea la UI
 async function backupSesionDrive(clientaNombre,clientaTelefono,sesionKey,fotos,tipo){
   try{
     const token=await getOAuthToken();
-    const clientaFolderId=await findOrCreateClientFolder(token,clientaNombre,clientaTelefono,ROOT_FOLDER_ID);
+    const folderName=clientaNombre+(clientaTelefono?'_'+clientaTelefono:'');
+    const clientaFolderId=await findOrCreateFolder(token,folderName,ROOT_FOLDER_ID);
     const sesionFolderId=await findOrCreateFolder(token,sesionKey,clientaFolderId);
     const fecha=new Date().toISOString().split('T')[0];
     let subidos=0;
